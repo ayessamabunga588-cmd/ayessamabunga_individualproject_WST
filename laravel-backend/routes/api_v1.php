@@ -1,31 +1,23 @@
+
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ProductController;
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\PayrollController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\ProductsController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\OrderProductController;
-use App\Http\Controllers\AddressController;
-use App\Http\Controllers\ReviewController;
-use App\Http\Controllers\UserController;
+// Public routes: no token needed
+Route::prefix('auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+});
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Protected routes: the auth:api middleware rejects requests without a valid token (401)
+Route::middleware('auth:api')->group(function () {
+    Route::prefix('auth')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('refresh', [AuthController::class, 'refresh']);
+    });
 
-Route::post('/payroll', [App\Http\Controllers\HumanResourcePayrollController::class, 'payroll']);
-Route::post('/payroll/calculate', [PayrollController::class, 'calculate']);
-Route::apiResource('products', ProductController::class);
-
-Route::apiResource('categories', CategoryController::class);
-Route::get('/products1/queries', [ProductsController::class, 'queries']);
-Route::apiResource('products1', ProductsController::class);
-Route::apiResource('orders', OrderController::class);
-Route::apiResource('order-products', OrderProductController::class);
-Route::apiResource('addresses', AddressController::class);
-Route::apiResource('reviews', ReviewController::class);
-Route::apiResource('users', UserController::class);
+    Route::apiResource('products', ProductController::class)->only(['index']);
+});
